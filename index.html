@@ -1,0 +1,1051 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>PDF → Painel (GUIAS) + Bonecos + Filtros + Mega Filtro</title>
+<style>
+  :root{
+    --bg1:#2b2f36; --bg2:#1f2329;
+    --accent:#00e676; --accent2:#00c853;
+    --panel:#0d1117; --card:rgba(255,255,255,.06);
+    --border:rgba(255,255,255,.1);
+    --hlrow: rgba(0,230,118,.14);
+  }
+  *{box-sizing:border-box}
+  body{
+    font-family: Arial, sans-serif;
+    background: linear-gradient(135deg, var(--bg1), var(--bg2));
+    min-height:100vh; margin:0; color:#fff;
+    display:flex; align-items:flex-start; justify-content:center;
+  }
+  .container{
+    width:98%; max-width:1600px;
+    background:rgba(0,0,0,.30);
+    border-radius:16px; padding:22px;
+    box-shadow:0 10px 24px rgba(0,0,0,0.25);
+    margin:18px 0;
+  }
+  header{display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap}
+  h1{font-size:22px; margin:0}
+  .sub{opacity:.9; margin:4px 0 0; font-size:13px}
+  .badge{display:inline-block; padding:4px 8px; border-radius:999px; background:rgba(255,255,255,.2); margin-left:6px; font-size:11px}
+
+  .panel{
+    margin-top:14px;
+    background:var(--panel); border-radius:14px; border:1px solid var(--border);
+    overflow:hidden; display:flex; flex-direction:column; min-height:520px;
+  }
+  .panel-head{
+    padding:10px 12px; display:flex; align-items:center; gap:8px; flex-wrap:wrap;
+    background:rgba(255,255,255,.05); border-bottom:1px solid var(--border); position:sticky; top:0; z-index:3;
+  }
+  .panel-title{font-weight:700; font-size:15px; margin-right:auto}
+  .panel-body{padding:14px; max-height:70vh; overflow:auto}
+
+  .card{ background: var(--card); border:1px solid var(--border); border-radius:14px; padding:14px; }
+  .row{display:flex; gap:10px; flex-wrap:wrap; margin:10px 0}
+  .row > *{flex:1 1 200px}
+  input[type="file"]{background:#fff; color:#333; border-radius:10px; padding:10px; width:100%}
+  select, input[type="number"], input[type="text"], textarea{width:100%; padding:10px; border-radius:10px; border:0}
+  button{background:var(--accent); border:none; border-radius:12px; padding:10px 14px; font-size:14px; cursor:pointer; font-weight:700; user-select:none}
+  button:hover{ background:var(--accent2) }
+  .btn-secondary{background:rgba(255,255,255,.16); color:#fff; font-weight:600; border:1px solid rgba(255,255,255,.24)}
+  .btn-small{padding:8px 10px; font-size:13px}
+  .btn-danger{background:#ff5252; border:1px solid #ff7961}
+  .progress{font-weight:bold; min-height:22px}
+  .bar{height:10px; background:rgba(255,255,255,.25); border-radius:999px; overflow:hidden; margin-top:6px}
+  .bar > span{display:block; height:100%; width:0%; background:#fff; border-radius:999px; transition:width .25s ease}
+  .error{display:none; margin-top:8px; background:#ff3b30; color:#fff; padding:8px; border-radius:8px; font-size:13px; white-space:pre-wrap}
+  .saveState{margin-top:6px; font-size:12px; opacity:.9}
+
+  .findbar{display:flex; align-items:center; gap:6px; flex-wrap:wrap; background:rgba(255,255,255,.08); border:1px solid rgba(255,255,255,.18); padding:6px 8px; border-radius:10px}
+  .findbar input{flex:1 1 240px; min-width:200px; padding:8px 10px; border-radius:8px; border:0; outline:none}
+  .find-count{font-size:12px; opacity:.9; min-width:56px; text-align:right}
+  .findopt{display:flex; align-items:center; gap:4px; font-size:12px; opacity:.95}
+  mark.hl{background:#ffda4a; color:#000; padding:0 2px; border-radius:3px}
+  mark.hl.active{background:#ffd000; outline:2px solid #fff}
+
+  details.page{border:1px solid rgba(255,255,255,.08); border-radius:10px; background:rgba(255,255,255,.03); margin-bottom:12px}
+  details.page summary{cursor:pointer; padding:10px 12px; font-weight:700; list-style:none; outline:none}
+  details.page[open] summary{background:rgba(255,255,255,.05)}
+  .page-tools{display:flex; gap:8px; padding:8px 12px; border-top:1px dashed rgba(255,255,255,.12); background:rgba(255,255,255,.02)}
+  .editable{ padding:14px; white-space:pre-wrap; line-height:1.55; font-size:15px; background:#0f1317; border-top:1px solid rgba(255,255,255,.06); outline:none; min-height:140px; }
+
+  .guide{border:1px solid var(--border); border-radius:12px; margin-bottom:18px; background:rgba(255,255,255,.03)}
+  .guide-head{ display:flex; gap:10px; align-items:center; flex-wrap:wrap; padding:10px 12px; border-bottom:1px solid rgba(255,255,255,.12); background:rgba(255,255,255,.05); }
+  .guide-name{font-weight:800}
+  .guide-controls{display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin-left:auto}
+
+  .guide-cols{margin-top:8px; border:1px dashed rgba(255,255,255,.25); border-radius:10px; padding:8px; overflow:auto;}
+  table{border-collapse:collapse; font-size:14px; width:max-content;}
+  th, td{border:1px solid rgba(255,255,255,.2); padding:8px; vertical-align:top; white-space:nowrap;}
+  thead th{position:sticky; top:0; background:rgba(255,255,255,.08); z-index:1}
+  td .cell-wrap{display:flex; align-items:center; gap:8px}
+  td .cell-text{flex:1 1 auto; word-break:break-word; white-space:normal}
+  td .cell-del{flex:0 0 auto}
+  .row-selected{background:var(--hlrow)}
+  .muted{opacity:.75}
+  .pill{font-size:11px; padding:2px 6px; border-radius:999px; background:rgba(255,255,255,.16); border:1px solid rgba(255,255,255,.24)}
+
+  .avatars{ display:grid; grid-template-columns:repeat(auto-fill, minmax(220px, 1fr)); gap:12px; margin:10px 0 6px 0; }
+  .avatars-head{display:flex; gap:8px; align-items:center; justify-content:space-between; margin-bottom:8px}
+  .avatar{ background:rgba(255,255,255,.06); border:1px solid rgba(255,255,255,.18); border-radius:14px; padding:10px; display:flex; flex-direction:column; gap:8px; position:relative; }
+  .avatar .name{font-weight:800; font-size:13px; text-align:center; line-height:1.2; word-break:break-word; white-space:normal;}
+  .avatar .emoji{font-size:46px; line-height:1; text-align:center; transition:transform .25s ease; cursor:pointer}
+  .avatar:hover .emoji{ transform: scale(1.06) rotate(-1deg); }
+  .avatar .status{position:absolute; right:8px; top:8px; font-size:11px; padding:2px 6px; border-radius:999px; background:rgba(255,255,255,.2)}
+  .avatar .chips{display:flex; gap:6px; flex-wrap:wrap}
+  .chip{display:inline-flex; align-items:center; gap:6px; background:rgba(255,255,255,.1); border:1px solid rgba(255,255,255,.22); border-radius:999px; padding:4px 8px; font-size:12px}
+  .chip b{font-weight:800}
+  .preview{background:rgba(255,255,255,.08); border:1px dashed rgba(255,255,255,.2); border-radius:10px; padding:8px}
+
+  /* Painel de Seleção */
+  .select-panel{ margin-top:10px; border:1px solid rgba(255,255,255,.18); border-radius:10px; padding:10px; background:rgba(255,255,255,.04) }
+  .queue{ margin-top:6px; display:flex; flex-direction:column; gap:6px; max-height:160px; overflow:auto }
+  .queue .qitem{ background:rgba(255,255,255,.06); border:1px solid rgba(255,255,255,.18); border-radius:8px; padding:6px; font-size:13px; display:flex; gap:8px; align-items:flex-start }
+  .queue .qtext{ flex:1 1 auto; white-space:pre-wrap; word-wrap:anywhere }
+  .queue .qdel{ flex:0 0 auto }
+
+  /* Mega Filtro (rodapé) */
+  .mega{ margin-top:16px; }
+  .mega pre{ background:#0f1317; border:1px solid rgba(255,255,255,.18); border-radius:12px; padding:10px; overflow:auto; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size:13px; line-height:1.45; }
+</style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <h1>PDF → Painel <span class="badge">Bonecos + GUIAS + Mega Filtro</span></h1>
+        <p class="sub">Até 50 PDFs (sem duplicar). Clique no boneco p/ abrir; “Feito” sorri e fecha. Mega Filtro no rodapé.</p>
+      </div>
+      <div style="min-width:280px">
+        <div class="progress">
+          <div id="progressText"></div>
+          <div class="bar"><span id="progressBar"></span></div>
+        </div>
+        <div class="saveState" id="saveState">⏳</div>
+      </div>
+    </header>
+
+    <!-- Barra de bonecos -->
+    <div class="card">
+      <div class="row">
+        <input type="file" id="fileInput" accept="application/pdf" multiple />
+        <select id="langSelect">
+          <option value="por+eng" selected>Português + Inglês</option>
+          <option value="por">Português</option>
+          <option value="eng">Inglês</option>
+          <option value="spa">Espanhol</option>
+          <option value="por+eng+spa">PT + EN + ES</option>
+        </select>
+        <select id="modeSelect">
+          <option value="auto" selected>Automático</option>
+          <option value="text">Somente texto (PDF)</option>
+          <option value="ocr">Forçar OCR</option>
+        </select>
+        <input id="dpiInput" type="number" min="72" max="420" step="1" value="300" title="DPI base"/>
+      </div>
+      <div class="row">
+        <label class="findopt" style="flex:1 1 160px">
+          <input type="checkbox" id="hiQuality" checked> Alta precisão (OCR melhorado)
+        </label>
+        <select id="psmSelect" title="PSM">
+          <option value="3">PSM 3 — automático</option>
+          <option value="6" selected>PSM 6 — bloco de texto</option>
+          <option value="11">PSM 11 — linha única</option>
+          <option value="12">PSM 12 — palavra única</option>
+        </select>
+        <button id="convertBtn" type="button">Processar PDF(s)</button>
+        <button class="btn-secondary" id="diagBtn" type="button">Testar ambiente</button>
+        <button class="btn-danger" id="clearAllBtn" type="button">🗑️ Limpar bonecos</button>
+      </div>
+
+      <div class="avatars-head">
+        <span class="muted">Cada PDF vira um boneco. Filtros/colunas salvos ficam abaixo de cada boneco. Use “Mega Filtro ←” para juntar no rodapé.</span>
+      </div>
+      <div class="avatars" id="avatarsContainer">
+        <div class="muted">Carregue PDFs: cada um vira um boneco aqui em cima.</div>
+      </div>
+      <div class="error" id="errorBox" style="display:none"></div>
+    </div>
+
+    <!-- Painel principal -->
+    <div class="panel">
+      <div class="panel-head">
+        <div class="panel-title" id="panelTitle">Painel vazio (clique num boneco)</div>
+        <div class="findbar">
+          <input id="findInput" type="text" placeholder="Buscar (Enter / Shift+Enter)"/>
+          <label class="findopt"><input type="checkbox" id="optCase"> Aa</label>
+          <label class="findopt"><input type="checkbox" id="optWhole"> Palavra inteira</label>
+          <label class="findopt"><input type="checkbox" id="optEnterNav" checked> Enter navega</label>
+          <button class="btn-secondary" id="findPrevBtn" type="button">◀</button>
+          <button id="findNextBtn" type="button">▶</button>
+          <span class="find-count" id="findCount">0/0</span>
+          <button class="btn-secondary" id="findClearBtn" type="button">Limpar</button>
+        </div>
+      </div>
+      <div class="panel-body">
+        <div id="guidesContainer"></div>
+      </div>
+    </div>
+
+    <!-- Mega Filtro (rodapé) -->
+    <div class="card mega">
+      <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap">
+        <strong>Mega Filtro (coletor global em forma de “tabela TXT”)</strong>
+        <span id="megaCount" class="pill">0 itens</span>
+        <button id="megaCopyBtn" class="btn-secondary btn-small">Copiar TXT</button>
+        <button id="megaDownloadBtn" class="btn-secondary btn-small">Baixar .txt</button>
+        <button id="megaClearBtn" class="btn-danger btn-small">Limpar Mega Filtro</button>
+      </div>
+      <pre id="megaPre" style="margin-top:8px">— vazio —</pre>
+    </div>
+  </div>
+
+  <!-- libs -->
+  <script src="https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js"></script>
+  <script>
+    if (window.pdfjsLib && pdfjsLib.GlobalWorkerOptions) {
+      pdfjsLib.GlobalWorkerOptions.workerSrc =
+        "https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js";
+    }
+  </script>
+  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+
+  <script>
+  const $=id=>document.getElementById(id);
+  const LS_KEY="pdf_guias_bonecos_v3_megafiltro_selpanel_v2";
+
+  const fileInput=$("fileInput"), langSelect=$("langSelect"), modeSelect=$("modeSelect"), dpiInput=$("dpiInput");
+  const convertBtn=$("convertBtn"), diagBtn=$("diagBtn"), clearAllBtn=$("clearAllBtn");
+  const progressText=$("progressText"), progressBar=$("progressBar");
+  const findInput=$("findInput"), findPrevBtn=$("findPrevBtn"), findNextBtn=$("findNextBtn"), findClearBtn=$("findClearBtn"), findCount=$("findCount");
+  const optCase=$("optCase"), optWhole=$("optWhole"), optEnterNav=$("optEnterNav");
+  const hiQuality=$("hiQuality"), psmSelect=$("psmSelect");
+  const panelTitle=$("panelTitle"), guidesContainer=$("guidesContainer"), errorBox=$("errorBox"), saveState=$("saveState");
+  const avatarsContainer=$("avatarsContainer");
+  const megaPre=$("megaPre"), megaCount=$("megaCount"), megaCopyBtn=$("megaCopyBtn"), megaDownloadBtn=$("megaDownloadBtn"), megaClearBtn=$("megaClearBtn");
+
+  let allDocs=[]; // [{name, pages, texts:[...], emoji, done}]
+  let docCols = {}; // estado por guia
+  let currentGuideName = null;
+
+  // Mega filtro global
+  let mega = []; // [{guide, column, value, raw}]
+
+  function setProgress(msg,frac=null){ progressText.textContent=msg||""; if(frac!==null){ const pct=Math.max(0,Math.min(100,Math.round(frac*100))); progressBar.style.width=pct+"%"; } }
+  function showError(e){ errorBox.style.display="block"; errorBox.textContent=(typeof e==="string")?e: (e&&e.message)||String(e); }
+  function clearError(){ errorBox.style.display="none"; errorBox.textContent=""; }
+
+  // ---------- PDF ---------- (texto direto + OCR com pré-processamento reforçado)
+  async function extractTextViaPDFjs(page){
+    const tc = await page.getTextContent({normalizeWhitespace:true});
+    const items = (tc.items||[]).map(it => ({ str: it.str||"", x:(it.transform&&it.transform[4])||0, y:(it.transform&&it.transform[5])||0 }));
+    const tol = 2.2; 
+    items.sort((a,b)=> b.y - a.y || a.x - b.x);
+    const lines = [];
+    for(const it of items){
+      let line = lines.find(l => Math.abs(l.y - it.y) <= tol);
+      if(!line){ line = {y: it.y, parts: []}; lines.push(line); }
+      line.parts.push(it);
+    }
+    const text = lines.map(l =>
+      l.parts.sort((a,b)=>a.x-b.x).map((p,idx,arr)=>{
+        if(idx===0) return p.str;
+        const gap = p.x - arr[idx-1].x;
+        const sep = gap>2 ? " " : "";
+        return sep + p.str;
+      }).join("").replace(/[ \t]+/g," ").trim()
+    ).join("\n");
+    return text.trim();
+  }
+  function preprocessCanvas(ctx, w, h, opts){
+    const imgData = ctx.getImageData(0,0,w,h);
+    const d = imgData.data;
+    for(let i=0;i<d.length;i+=4){
+      let y = 0.299*d[i] + 0.587*d[i+1] + 0.114*d[i+2];
+      y = ((y-128)*(opts.contrast??1.4))+128;
+      y = y<0?0: y>255?255:y;
+      const v = opts.binarize ? (y > (opts.threshold??176) ? 255 : 0) : y;
+      d[i]=d[i+1]=d[i+2]=v;
+    }
+    ctx.putImageData(imgData,0,0);
+  }
+  async function ocrPageViaTesseract(page,lang,scale,psm,hi){
+    const viewport=page.getViewport({scale});
+    const canvas=document.createElement("canvas");
+    const ctx=canvas.getContext("2d",{willReadFrequently:true});
+    canvas.width=Math.floor(viewport.width); canvas.height=Math.floor(viewport.height);
+    await page.render({canvasContext:ctx,viewport}).promise;
+
+    const passes = hi ? [
+      {contrast:1.45, threshold:174, binarize:true, psm:Number(psm)||6},
+      {contrast:1.25, threshold:188, binarize:false, psm:3}
+    ] : [
+      {contrast:1.2, threshold:188, binarize:false, psm:Number(psm)||3}
+    ];
+
+    let bestText="";
+    for(const pass of passes){
+      const c2=document.createElement("canvas"); c2.width=canvas.width; c2.height=canvas.height;
+      const x2=c2.getContext("2d",{willReadFrequently:true});
+      x2.drawImage(canvas,0,0);
+      preprocessCanvas(x2, c2.width, c2.height, pass);
+
+      const png=c2.toDataURL("image/png");
+      const cfg = {
+        logger: m => { if (m.status==='recognizing text' && m.progress!=null) setProgress(`OCR… ${Math.round(m.progress*100)}%`, null); },
+        tessedit_pageseg_mode: pass.psm,
+        preserve_interword_spaces: "1",
+        user_defined_dpi: String(Math.round(scale*72)),
+      };
+      try{
+        const {data:{text}}=await Tesseract.recognize(png, lang, cfg);
+        const cleaned=(text||"").replace(/\s+\n/g,"\n").trim();
+        if(cleaned && cleaned.length > bestText.length) bestText = cleaned;
+      }catch{}
+    }
+    return bestText || "(erro no OCR)";
+  }
+
+  // ---------- Estado/Utils ----------
+  function ensureGuideState(name){
+    if(!docCols[name]){
+      docCols[name] = {
+        colNames:[], colData:[], tokenStream:[], tokenCursor:[], selectedRow:-1, selectedCell:{r:-1,c:-1}
+      };
+    }
+    return docCols[name];
+  }
+  function tokenize(str){ return (str||"").match(/[A-Za-zÀ-ÿ0-9_%\-./]+/g) || []; }
+  function findTermPos(raw, term, caseS, whole){
+    if(!raw || !term) return -1;
+    const src = caseS ? raw : raw.toLowerCase();
+    const ndl = caseS ? term : term.toLowerCase();
+    if(whole){
+      const esc = ndl.replace(/[.*+?^${}()|[\]\\]/g,"\\$&");
+      const flags = caseS ? "" : "i";
+      const rx = new RegExp(`(^|\\W)${esc}(?=\\W|$)`, flags);
+      const m = rx.exec(src);
+      return m ? (m.index + (m[1]?m[1].length:0)) : -1;
+    }else{
+      return src.indexOf(ndl);
+    }
+  }
+  function buildTokenStreamForGuide(guide, term){
+    const caseS=!!optCase?.checked, whole=!!optWhole?.checked;
+    const lines=[];
+    for(const txt of guide.texts){
+      const split = (txt||"").split(/\r?\n/);
+      for(const ln of split){ lines.push(ln); }
+    }
+    if(!lines.length) return [];
+    let startLine=-1, startPos=-1;
+    for(let i=0;i<lines.length;i++){
+      const pos = findTermPos(lines[i], term, caseS, whole);
+      if(pos>=0){ startLine=i; startPos=pos+term.length; break; }
+    }
+    if(startLine<0) return [];
+    const out=[];
+    const tail=(lines[startLine]||"").slice(startPos);
+    tokenize(tail).forEach(w=>out.push({word:w, lineIndex:startLine, rawLine:lines[startLine]}));
+    for(let i=startLine+1;i<lines.length;i++){ tokenize(lines[i]||"").forEach(w=>out.push({word:w, lineIndex:i, rawLine:lines[i]})); }
+    for(let i=0;i<startLine;i++){ tokenize(lines[i]||"").forEach(w=>out.push({word:w, lineIndex:i, rawLine:lines[i]})); }
+    const head=(lines[startLine]||"").slice(0,startPos);
+    tokenize(head).forEach(w=>out.push({word:w, lineIndex:startLine, rawLine:lines[startLine]}));
+    return out;
+  }
+
+  // ---------- RENDER GUIA ----------
+  function renderOneGuide(guide){
+    const gState = ensureGuideState(guide.name);
+    const wrap=document.createElement("div"); wrap.className="guide";
+
+    // Cabeçalho
+    const head=document.createElement("div"); head.className="guide-head";
+    const title=document.createElement("div"); title.className="guide-name";
+    title.textContent = `${guide.name} — ${guide.pages} pág.`;
+    head.appendChild(title);
+
+    const controls=document.createElement("div"); controls.className="guide-controls";
+
+    const termInput=document.createElement("input");
+    termInput.type="text"; termInput.placeholder="Termo(s) desta guia — vírgula separa (data, cpf, autenticidade)"; termInput.style.minWidth="260px";
+
+    const colNameInput=document.createElement("input");
+    colNameInput.type="text"; colNameInput.placeholder="Nome da coluna (para criar)"; colNameInput.style.minWidth="180px";
+
+    const addColBtnHead=document.createElement("button");
+    addColBtnHead.className="btn-secondary";
+    addColBtnHead.textContent="Adicionar coluna";
+
+    const nextWordWrap=document.createElement("label"); nextWordWrap.className="findopt";
+    const nextWordChk=document.createElement("input"); nextWordChk.type="checkbox";
+    nextWordWrap.appendChild(nextWordChk);
+    nextWordWrap.appendChild(document.createTextNode(" Próxima palavra (ao criar via termo)"));
+
+    const sendBtn=document.createElement("button");
+    sendBtn.textContent="Criar/Preencher por termo";
+
+    const megaBtn=document.createElement("button");
+    megaBtn.className="btn-secondary";
+    megaBtn.textContent="Mega Filtro ← (desta busca)";
+
+    const colsCount=document.createElement("span");
+    colsCount.className="pill";
+    colsCount.textContent=`Colunas: ${gState.colNames.length}`;
+
+    controls.appendChild(termInput);
+    controls.appendChild(colNameInput);
+    controls.appendChild(addColBtnHead);
+    controls.appendChild(sendBtn);
+    controls.appendChild(nextWordWrap);
+    controls.appendChild(megaBtn);
+    controls.appendChild(colsCount);
+    head.appendChild(controls);
+    wrap.appendChild(head);
+
+    // Tabela/colunas
+    const colsBox=document.createElement("div"); colsBox.className="guide-cols";
+    const table=document.createElement("table");
+    const thead=document.createElement("thead");
+    const headRow=document.createElement("tr");
+    const tbody=document.createElement("tbody");
+
+    function toCSV(rows){
+      return rows.map(r=>r.map(v=>{
+        const s=(v==null?"":String(v));
+        return /[",;\n]/.test(s) ? `"${s.replace(/"/g,'""')}"` : s;
+      }).join(";")).join("\n");
+    }
+    function copyText(txt){ if(!txt){ alert("Nada para copiar."); return; } navigator.clipboard.writeText(txt); }
+
+    function renderTable(){
+      colsCount.textContent=`Colunas: ${gState.colNames.length}`;
+      headRow.innerHTML="";
+      const cols=gState.colNames;
+      if(!cols.length){
+        headRow.innerHTML = "<th class='muted'>Sem colunas nesta guia</th>";
+        thead.innerHTML=""; thead.appendChild(headRow);
+        tbody.innerHTML="";
+        if(wrap._targetSelect) wrap._targetSelect.innerHTML = "";
+        return;
+      }
+      const firstTh=document.createElement("th"); firstTh.textContent="";
+      headRow.appendChild(firstTh);
+
+      cols.forEach((name,c)=>{
+        const th=document.createElement("th");
+        const span=document.createElement("span"); span.textContent=name; th.appendChild(span);
+
+        const bDel=document.createElement("button"); bDel.className="btn-secondary btn-small"; bDel.style.marginLeft="8px"; bDel.textContent="×";
+        bDel.title="Remover esta coluna (somente nesta guia)";
+        bDel.addEventListener("click",()=>{
+          gState.colNames.splice(c,1);
+          gState.colData.splice(c,1);
+          gState.tokenStream.splice(c,1);
+          gState.tokenCursor.splice(c,1);
+          renderTable(); saveAll(); renderAvatars(); refreshTargetSelect();
+        });
+        th.appendChild(bDel);
+        headRow.appendChild(th);
+      });
+      thead.innerHTML=""; thead.appendChild(headRow);
+
+      tbody.innerHTML="";
+      const maxRows = gState.colData.reduce((m,col)=>Math.max(m,(col?col.length:0)),0);
+      for(let r=0;r<maxRows;r++){
+        const tr=document.createElement("tr");
+        const tdActions=document.createElement("td");
+
+        const bDelRow=document.createElement("button"); bDelRow.className="btn-secondary btn-small"; bDelRow.textContent="×";
+        bDelRow.title="Remover toda a linha";
+        bDelRow.addEventListener("click",()=>{
+          for(let c=0;c<gState.colNames.length;c++){ if(gState.colData[c]) gState.colData[c][r]=undefined; }
+          renderTable(); saveAll(); renderAvatars();
+        });
+
+        const bCopyRow=document.createElement("button"); bCopyRow.className="btn-secondary btn-small"; bCopyRow.textContent="Copiar linha";
+        bCopyRow.addEventListener("click",()=>{
+          const row=[]; for(let c=0;c<gState.colNames.length;c++){ const cell=(gState.colData[c]||[])[r]; row.push(cell?cell.text||"": ""); }
+          copyText(toCSV([row]));
+        });
+
+        tdActions.appendChild(bDelRow);
+        tdActions.appendChild(bCopyRow);
+        tr.appendChild(tdActions);
+
+        for(let c=0;c<gState.colNames.length;c++){
+          const td=document.createElement("td");
+          const cell=(gState.colData[c]||[])[r];
+          const wrapC=document.createElement("div"); wrapC.className="cell-wrap";
+          const span=document.createElement("div"); span.className="cell-text"; span.textContent = cell ? (cell.text||"") : "";
+          wrapC.appendChild(span);
+          const del=document.createElement("button"); del.className="btn-secondary btn-small cell-del"; del.textContent="×";
+          del.title="Remover só esta célula"; del.addEventListener("click",(e)=>{ e.stopPropagation(); if(!gState.colData[c]) gState.colData[c]=[]; gState.colData[c][r]=undefined; renderTable(); saveAll(); renderAvatars(); });
+          wrapC.appendChild(del);
+          td.appendChild(wrapC);
+          tr.appendChild(td);
+        }
+        tbody.appendChild(tr);
+      }
+
+      refreshTargetSelect();
+    }
+
+    function refreshTargetSelect(){
+      if(!wrap._targetSelect) return;
+      const sel = wrap._targetSelect;
+      const cur = sel.value;
+      sel.innerHTML="";
+      gState.colNames.forEach((nm, idx)=>{
+        const opt=document.createElement("option");
+        opt.value=String(idx); opt.textContent=nm;
+        sel.appendChild(opt);
+      });
+      if(gState.colNames.length){
+        sel.value = gState.colNames[cur] ? cur : "0";
+      }
+    }
+
+    function ensureColByName(colName){
+      const idx = gState.colNames.indexOf(colName);
+      if(idx>=0){ return idx; }
+      const MAX_COLS = 200;
+      if(gState.colNames.length>=MAX_COLS){ alert(`Limite de ${MAX_COLS} colunas por guia atingido.`); return -1; }
+      gState.colNames.push(colName); gState.colData.push([]); gState.tokenStream.push([]); gState.tokenCursor.push(-1);
+      renderTable(); saveAll(); renderAvatars(); // já refaz e atualiza select
+      return gState.colNames.length-1;
+    }
+
+    function getFilteredItemsInGuideOneTerm(term, wantNextWord){
+      const caseS=!!document.getElementById("optCase")?.checked, whole=!!document.getElementById("optWhole")?.checked;
+      const out=[];
+      for(const pageText of guide.texts){
+        const lines=(pageText||"").split(/\r?\n/);
+        for(const raw0 of lines){
+          const raw=(raw0||"").trim(); if(!raw) continue;
+          const pos = findTermPos(raw, term, caseS, whole);
+          if(pos<0) continue;
+          if(wantNextWord){
+            const after = raw.slice(pos + term.length);
+            const m2 = after.match(/[^\S\r\n]*([A-Za-zÀ-ÿ0-9_%\-./]+)/);
+            const word = m2 ? m2[1] : "";
+            if(!word) continue;
+            out.push({text:word, raw});
+          }else{
+            out.push({text:raw, raw});
+          }
+        }
+      }
+      return out;
+    }
+    function getFilteredItemsMultipleTerms(termsStr, wantNextWord){
+      const terms = (termsStr||"").split(",").map(s=>s.trim()).filter(Boolean);
+      const out=[];
+      for(const t of terms){
+        const items = getFilteredItemsInGuideOneTerm(t, wantNextWord);
+        for(const it of items){ out.push({...it, _from:t}); }
+      }
+      return out;
+    }
+
+    // Cabeçalho: adicionar coluna explícito
+    addColBtnHead.addEventListener("click",()=>{
+      const name=(colNameInput.value||"").trim();
+      if(!name){ alert("Digite o nome da coluna para adicionar."); return; }
+      ensureColByName(name);
+      colNameInput.value="";
+    });
+
+    // Criar/preencher por termo (opcional)
+    sendBtn.addEventListener("click",()=>{
+      const termsStr = (termInput.value||"").trim();
+      if(!termsStr){ alert("Digite o(s) termo(s) (pode separar por vírgula)."); return; }
+      let colName = (colNameInput.value||"").trim();
+      if(!colName) colName = termsStr;
+
+      const idx = ensureColByName(colName); if(idx<0) return;
+
+      const items = getFilteredItemsMultipleTerms(termsStr, !!nextWordChk.checked);
+      if(!items.length){ alert("Nada encontrado nesta guia com esse(s) termo(s)."); return; }
+      if(!gState.colData[idx]) gState.colData[idx]=[];
+      for(const it of items){ gState.colData[idx].push({ text: it.text, raw: it.raw, _from: it._from || "" }); }
+      renderTable(); saveAll(); renderAvatars();
+    });
+
+    // Enviar resultados diretamente ao Mega Filtro
+    megaBtn.addEventListener("click",()=>{
+      const termsStr = (termInput.value||"").trim();
+      if(!termsStr){ alert("Digite o(s) termo(s)."); return; }
+      const items = getFilteredItemsMultipleTerms(termsStr, !!nextWordChk.checked);
+      if(!items.length){ alert("Nada encontrado."); return; }
+      const colName = (colNameInput.value||"").trim() || termsStr;
+      for(const it of items){ addToMega(guide.name, colName, it.text||"", it.raw||""); }
+      renderMega(); saveAll();
+    });
+
+    const tableWrap=document.createElement("div");
+    tableWrap.appendChild(table);
+    table.appendChild(thead); table.appendChild(tbody);
+    colsBox.appendChild(tableWrap);
+    wrap.appendChild(colsBox);
+
+    /* ==================== Painel de Seleção (por GUIA) ==================== */
+    const selBox=document.createElement("div"); selBox.className="select-panel";
+    const selTitle=document.createElement("strong"); selTitle.textContent="Seleção → Coluna / Mega (linha por linha, em ordem)";
+    selBox.appendChild(selTitle);
+
+    const selRow=document.createElement("div"); selRow.className="row";
+
+    // menu de colunas existentes
+    const targetSelect=document.createElement("select");
+    wrap._targetSelect = targetSelect;
+
+    // criar coluna aqui também
+    const newColInput=document.createElement("input"); 
+    newColInput.placeholder="(nome da nova coluna)";
+    const newColBtn=document.createElement("button");
+    newColBtn.className="btn-secondary";
+    newColBtn.textContent="Adicionar coluna";
+
+    // fila da seleção
+    const capSelBtn=document.createElement("button"); 
+    capSelBtn.className="btn-secondary"; 
+    capSelBtn.textContent="Copiar seleção";
+
+    const addColBtn=document.createElement("button"); 
+    addColBtn.textContent="Colar seleção na coluna";
+
+    const addMegaBtn=document.createElement("button"); 
+    addMegaBtn.className="btn-secondary"; 
+    addMegaBtn.textContent="Colar no Mega Filtro";
+
+    const clearQueueBtn=document.createElement("button"); 
+    clearQueueBtn.className="btn-danger"; 
+    clearQueueBtn.textContent="Limpar fila";
+
+    selRow.appendChild(targetSelect);
+    selRow.appendChild(newColInput);
+    selRow.appendChild(newColBtn);
+    selRow.appendChild(capSelBtn);
+    selRow.appendChild(addColBtn);
+    selRow.appendChild(addMegaBtn);
+    selRow.appendChild(clearQueueBtn);
+    selBox.appendChild(selRow);
+
+    // texto manual
+    const manualRow=document.createElement("div"); manualRow.className="row";
+    const manualInput=document.createElement("input");
+    manualInput.placeholder="Texto manual para inserir na coluna selecionada";
+    const manualBtn=document.createElement("button");
+    manualBtn.textContent="Inserir texto na coluna";
+    manualRow.appendChild(manualInput);
+    manualRow.appendChild(manualBtn);
+    selBox.appendChild(manualRow);
+
+    const queueWrap=document.createElement("div"); queueWrap.className="queue";
+    selBox.appendChild(queueWrap);
+
+    let selQueue=[]; // fila local desta guia
+
+    function renderQueue(){
+      queueWrap.innerHTML="";
+      if(!selQueue.length){
+        const m=document.createElement("div"); m.className="muted"; m.textContent="Fila vazia. Selecione um texto nas páginas e clique em “Copiar seleção”.";
+        queueWrap.appendChild(m); return;
+      }
+      selQueue.forEach((q,i)=>{
+        const item=document.createElement("div"); item.className="qitem";
+        const txt=document.createElement("div"); txt.className="qtext"; txt.textContent=q.text;
+        const del=document.createElement("button"); del.className="btn-secondary btn-small qdel"; del.textContent="×";
+        del.title="Remover da fila";
+        del.addEventListener("click",()=>{ selQueue.splice(i,1); renderQueue(); });
+        item.appendChild(txt); item.appendChild(del);
+        queueWrap.appendChild(item);
+      });
+    }
+    function pushToColumn(idx, text){
+      if(idx<0 || idx>=gState.colNames.length){ alert("Selecione uma coluna válida."); return; }
+      if(!gState.colData[idx]) gState.colData[idx]=[];
+      gState.colData[idx].push({ text, raw:text });
+    }
+
+    // popular select inicialmente
+    (function refreshSelectInit(){
+      targetSelect.innerHTML="";
+      gState.colNames.forEach((nm, idx)=>{
+        const opt=document.createElement("option");
+        opt.value=String(idx); opt.textContent=nm;
+        targetSelect.appendChild(opt);
+      });
+    })();
+    renderQueue();
+
+    newColBtn.addEventListener("click",()=>{
+      const name=(newColInput.value||"").trim();
+      if(!name){ alert("Digite o nome da nova coluna."); return; }
+      const idx = ensureColByName(name);
+      if(idx>=0){ targetSelect.value = String(idx); }
+      newColInput.value="";
+    });
+
+    capSelBtn.addEventListener("click",()=>{
+      const sel=window.getSelection();
+      if(!sel || !sel.rangeCount){ alert("Selecione um texto em alguma página desta guia."); return; }
+      const common=sel.getRangeAt(0).commonAncestorContainer;
+      if(!wrap.contains(common)){ alert("Selecione dentro desta guia aberta."); return; }
+      const text=sel.toString().trim();
+      if(!text){ alert("Seleção vazia."); return; }
+      selQueue.push({text});
+      renderQueue();
+    });
+
+    addColBtn.addEventListener("click",()=>{
+      if(!selQueue.length){ alert("Fila vazia."); return; }
+      const colIdx = targetSelect.value ? parseInt(targetSelect.value,10) : -1;
+      if(colIdx<0){ alert("Escolha/Crie uma coluna."); return; }
+      for(const q of selQueue){ pushToColumn(colIdx, q.text); }
+      selQueue=[]; renderQueue(); // limpa fila
+      renderTable(); saveAll(); renderAvatars();
+    });
+
+    addMegaBtn.addEventListener("click",()=>{
+      if(!selQueue.length){ alert("Fila vazia."); return; }
+      const colName = (()=> {
+        const i = targetSelect.value ? parseInt(targetSelect.value,10) : -1;
+        return i>=0 ? gState.colNames[i] : "(seleção)";
+      })();
+      for(const q of selQueue){ addToMega(guide.name, colName, q.text, q.text); }
+      selQueue=[]; renderQueue(); renderMega(); saveAll();
+    });
+
+    clearQueueBtn.addEventListener("click",()=>{
+      if(!selQueue.length) return;
+      if(!confirm("Limpar fila de seleção desta guia?")) return;
+      selQueue=[]; renderQueue();
+    });
+
+    manualBtn.addEventListener("click",()=>{
+      const txt=(manualInput.value||"").trim();
+      if(!txt){ alert("Digite um texto para inserir."); return; }
+      const colIdx = targetSelect.value ? parseInt(targetSelect.value,10) : -1;
+      if(colIdx<0){ alert("Escolha/Crie uma coluna."); return; }
+      pushToColumn(colIdx, txt);
+      manualInput.value="";
+      renderTable(); saveAll(); renderAvatars();
+    });
+
+    wrap.appendChild(selBox);
+    /* ==================== /Painel de Seleção ==================== */
+
+    // Páginas (editáveis)
+    const body=document.createElement("div"); body.className="guide-body";
+    for(let i=0;i<guide.pages;i++){
+      const d=document.createElement("details"); d.className="page"; d.open=(i===0);
+      const s=document.createElement("summary"); s.textContent=`Página ${i+1}`; d.appendChild(s);
+      const ed=document.createElement("div"); ed.className="editable"; ed.contentEditable="true"; ed.spellcheck=false;
+      ed.textContent = guide.texts[i]||"";
+      ((gi,pi)=>{
+        ed.addEventListener("input",()=>{
+          guide.texts[pi]=ed.textContent||"";
+          const st=ensureGuideState(gi.name);
+          st.tokenStream = []; st.tokenCursor = [];
+          saveAll();
+        });
+      })(guide, i);
+      d.appendChild(ed);
+
+      const tools=document.createElement("div"); tools.className="page-tools";
+      const b1=document.createElement("button"); b1.type="button"; b1.className="btn-secondary btn-small"; b1.textContent="Copiar seleção";
+      b1.addEventListener("click",()=>{ const sel=window.getSelection(); const txt=sel&&sel.rangeCount?(d.contains(sel.getRangeAt(0).commonAncestorContainer)?sel.toString():""):""; if(!txt){alert("Selecione um trecho nesta página.");return;} navigator.clipboard.writeText(txt); });
+      const b2=document.createElement("button"); b2.type="button"; b2.className="btn-secondary btn-small"; b2.textContent="Copiar página";
+      b2.addEventListener("click",()=>navigator.clipboard.writeText(ed.textContent||""));
+      tools.appendChild(b1); tools.appendChild(b2); d.appendChild(tools);
+
+      body.appendChild(d);
+    }
+    wrap.appendChild(body);
+
+    (function(){ renderTable(); })();
+
+    return wrap;
+  }
+
+  // ---------- AVATARES ----------
+  function renderAvatarSavedArea(card, guideName){
+    const gState = ensureGuideState(guideName);
+    const savedWrap=document.createElement("div");
+    const chips=document.createElement("div"); chips.className="chips";
+    if(!gState.colNames.length){
+      const m=document.createElement("div"); m.className="muted"; m.textContent="Sem filtros/colunas salvos.";
+      chips.appendChild(m);
+    }else{
+      gState.colNames.forEach((nm, idx)=>{
+        const ch=document.createElement("div"); ch.className="chip";
+        const b=document.createElement("b"); b.textContent=nm; ch.appendChild(b);
+        const cnt=document.createElement("span"); cnt.textContent=`(${(gState.colData[idx]||[]).filter(Boolean).length})`;
+        ch.appendChild(cnt);
+        chips.appendChild(ch);
+      });
+    }
+    savedWrap.appendChild(chips);
+    card.appendChild(savedWrap);
+  }
+  function renderAvatars(){
+    avatarsContainer.innerHTML="";
+    if(!allDocs.length){
+      avatarsContainer.innerHTML = '<div class="muted">Carregue PDFs: cada um vira um boneco aqui em cima.</div>';
+      return;
+    }
+    const cap = Math.min(50, allDocs.length);
+    for(let i=0;i<cap;i++){
+      const d = allDocs[i];
+      const card=document.createElement("div"); card.className="avatar";
+      const status=document.createElement("div"); status.className="status"; status.textContent = d.done ? "Feito" : "Pendente";
+      const name=document.createElement("div"); name.className="name"; name.textContent=d.name;
+      const emoji=document.createElement("div"); emoji.className="emoji"; emoji.textContent = d.done ? (d.emoji||"🧑‍⚕️") : (d.emoji||"📄");
+
+      const row=document.createElement("div"); row.className="row";
+      const openBtn=document.createElement("button"); openBtn.className="btn-small"; openBtn.textContent="Abrir";
+      const doneBtn=document.createElement("button"); doneBtn.className="btn-secondary btn-small"; doneBtn.textContent=d.done?"Feito ✓":"Feito";
+
+      openBtn.addEventListener("click",()=>{
+        currentGuideName = d.name;
+        panelTitle.textContent = `Resultados — ${d.name}`;
+        renderGuideArea();
+      });
+      emoji.addEventListener("click",()=>openBtn.click());
+      name.addEventListener("click",()=>openBtn.click());
+
+      doneBtn.addEventListener("click",()=>{
+        d.done = !d.done;
+        if(d.done){ d.emoji = "🧑‍⚕️"; status.textContent="Feito"; doneBtn.textContent="Feito ✓"; }
+        else { d.emoji = "📄"; status.textContent="Pendente"; doneBtn.textContent="Feito"; }
+        emoji.textContent = d.emoji;
+        if(currentGuideName === d.name){
+          currentGuideName = null;
+          panelTitle.textContent = "Painel vazio (clique num boneco)";
+          guidesContainer.innerHTML = '<div class="muted">Fechado. Clique no boneco para abrir novamente.</div>';
+        }
+        saveAll();
+      });
+
+      row.appendChild(openBtn);
+      row.appendChild(doneBtn);
+
+      card.appendChild(status);
+      card.appendChild(name);
+      card.appendChild(emoji);
+      card.appendChild(row);
+
+      renderAvatarSavedArea(card, d.name);
+      avatarsContainer.appendChild(card);
+    }
+    if(allDocs.length>50){
+      const warn=document.createElement("div"); warn.className="muted"; warn.textContent="Mostrando os 50 primeiros bonecos (limite).";
+      avatarsContainer.appendChild(warn);
+    }
+  }
+  function renderGuideArea(){
+    guidesContainer.innerHTML="";
+    if(!currentGuideName){ guidesContainer.innerHTML='<div class="muted">Selecione um boneco acima para abrir aqui.</div>'; return; }
+    const guide = allDocs.find(d=>d.name===currentGuideName);
+    if(!guide){ guidesContainer.innerHTML='<div class="muted">Guia não encontrada.</div>'; return; }
+    guidesContainer.appendChild(renderOneGuide(guide));
+  }
+
+  // ---------- BUSCA GLOBAL VISUAL ----------
+  let flatMarks=[]; let findPos=-1;
+  function clearFind(){ document.querySelectorAll(".editable").forEach(()=>{}); flatMarks=[]; findPos=-1; findCount.textContent="0/0"; }
+  function escapeHtml(s){return s.replace(/[&<>"]/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[ch]));}
+  function doFind(q){
+    clearFind(); if(!q) return;
+    const caseS=!!optCase?.checked, whole=!!optWhole?.checked;
+    document.querySelectorAll(".editable").forEach(ed=>{
+      const orig=ed.textContent||""; if(!orig) return;
+      const src=caseS?orig:orig.toLowerCase(), needle=caseS?q:q.toLowerCase(); if(!needle) return;
+      let parts=[], last=0, idx=src.indexOf(needle,0), found=false;
+      while(idx!==-1){
+        if(whole){ const before=orig[idx-1]||"", after=orig[idx+needle.length]||""; if(/[A-Za-zÀ-ÿ0-9_]/.test(before)||/[A-Za-zÀ-ÿ0-9_]/.test(after)){ idx=src.indexOf(needle,idx+needle.length); continue; } }
+        parts.push(escapeHtml(orig.slice(last,idx)));
+        parts.push(`<mark class="hl">${escapeHtml(orig.slice(idx,idx+needle.length))}</mark>`);
+        last=idx+needle.length; found=true; idx=src.indexOf(needle,last);
+      }
+      parts.push(escapeHtml(orig.slice(last)));
+      if(found){ ed.innerHTML=parts.join(""); flatMarks.push(...ed.querySelectorAll("mark.hl")); }
+    });
+    if(flatMarks.length){ findPos=0; activateMark(findPos,true); }
+    findCount.textContent=`${flatMarks.length?1:0}/${flatMarks.length}`;
+  }
+  function activateMark(i,open){
+    flatMarks.forEach(m=>m.classList.remove("active"));
+    const m=flatMarks[i]; if(!m) return;
+    m.classList.add("active");
+    if(open){ const block=m.closest("details.page"); if(block&&!block.open) block.open=true; }
+    m.scrollIntoView({behavior:"smooth",block:"center"});
+    findCount.textContent=`${i+1}/${flatMarks.length}`;
+  }
+  function findNext(){ if(!flatMarks.length) return; findPos=(findPos+1)%flatMarks.length; activateMark(findPos,true); }
+  function findPrev(){ if(!flatMarks.length) return; findPos=(findPos-1+flatMarks.length)%flatMarks.length; activateMark(findPos,true); }
+  findInput.addEventListener("input",()=>doFind(findInput.value.trim()));
+  $("findNextBtn").addEventListener("click",findNext);
+  $("findPrevBtn").addEventListener("click",findPrev);
+  $("findClearBtn").addEventListener("click",()=>{ findInput.value=""; clearFind(); findInput.focus(); });
+
+  // ---------- Mega Filtro ----------
+  function addToMega(guide, column, value, raw){
+    if(!value) return;
+    if(mega.length>=5000){ mega.shift(); }
+    mega.push({guide, column, value, raw});
+  }
+  function megaToLines(){
+    if(!mega.length) return ["— vazio —"];
+    const head = ["Guia","Coluna","Valor","Linha"];
+    const rows = mega.map(m=>[m.guide, m.column, m.value, m.raw]);
+    const widths = head.map((h,i)=>Math.max(h.length, ...rows.map(r=>String(r[i]||"").length)));
+    const fmt = arr => arr.map((s,i)=>String(s||"").padEnd(widths[i],' ')).join(" | ");
+    const out = [];
+    out.push(fmt(head));
+    out.push(widths.map(w=>"".padEnd(w,'-')).join("-+-"));
+    rows.forEach(r=>out.push(fmt(r)));
+    return out;
+  }
+  function renderMega(){
+    const lines = megaToLines();
+    megaPre.textContent = lines.join("\n");
+    megaCount.textContent = `${mega.length} itens`;
+  }
+  megaCopyBtn.addEventListener("click",()=>{ navigator.clipboard.writeText(megaPre.textContent||""); });
+  megaDownloadBtn.addEventListener("click",()=>{
+    const blob=new Blob([megaPre.textContent||""],{type:"text/plain;charset=utf-8"});
+    const a=document.createElement("a"); a.href=URL.createObjectURL(blob); a.download="mega-filtro.txt"; a.click();
+  });
+  megaClearBtn.addEventListener("click",()=>{
+    if(!mega.length) return;
+    if(!confirm("Limpar Mega Filtro?")) return;
+    mega=[]; renderMega(); saveAll();
+  });
+
+  // ---------- PDF pipeline ----------
+  async function processOnePDF(file){
+    let pdf;
+    try{
+      const ab=await file.arrayBuffer();
+      pdf=await pdfjsLib.getDocument({data:ab}).promise;
+    }catch(e){ showError("Falha ao abrir PDF. "+(e&&e.message||e)); return null; }
+
+    const total=pdf.numPages;
+    const lang=(langSelect.value||"por+eng"), mode=(modeSelect.value||"auto");
+    let baseDpi = Math.max(72, Math.min(420, parseInt(dpiInput.value||"300",10)));
+    if (hiQuality.checked) baseDpi = Math.max(baseDpi, 320);
+    const scale = baseDpi/72;
+    const psm = Number(psmSelect.value||6);
+
+    const texts=[];
+    for(let i=1;i<=total;i++){
+      setProgress(`Processando ${file.name} — página ${i}/${total}…`, (i-1)/total);
+      const page=await pdf.getPage(i);
+
+      let t=""; 
+      if(mode!=="ocr"){ try{ t=await extractTextViaPDFjs(page); }catch{} }
+      const empty=!t || t.replace(/\s/g,"")==="";
+      if(mode==="ocr" || (mode==="auto" && empty)){
+        setProgress(`OCR ${file.name} — ${i}/${total}…`, (i-1+0.15)/total);
+        try{ t = await ocrPageViaTesseract(page, lang, scale, psm, hiQuality.checked); }catch{ t="(erro no OCR)"; }
+      }
+      texts.push(t||"");
+    }
+    return { name:file.name, pages:total, texts, emoji:"📄", done:false };
+  }
+  async function processSelectedFiles(fileList) {
+    clearError();
+    try{
+      const files = Array.from(fileList || []);
+      if(!files.length){ alert("Selecione até 50 PDFs."); return; }
+      if(files.length>50){ alert("Selecione no máximo 50 PDFs."); return; }
+
+      const existing = new Set(allDocs.map(d=>d.name.toLowerCase()));
+      const queue = files.filter(f=>/\.pdf$/i.test(f.name) && !existing.has(f.name.toLowerCase()));
+      if(!queue.length){ alert("Todos os PDFs selecionados já foram carregados (ou não são .pdf)."); return; }
+
+      const newDocs=[];
+      for(let i=0;i<queue.length;i++){
+        setProgress(`Abrindo ${queue[i].name} (${i+1}/${queue.length})…`, i/queue.length);
+        const doc=await processOnePDF(queue[i]);
+        if(doc) newDocs.push(doc);
+      }
+      allDocs.push(...newDocs);
+      setProgress("✅ Bonecos criados. Clique para abrir no painel.",1);
+      renderAvatars();
+      saveAll();
+    }catch(e){
+      console.error(e);
+      showError((e && e.message) ? e.message : String(e));
+      setProgress("❌ Erro.", null);
+    }
+  }
+  convertBtn?.addEventListener("click", async ()=>{
+    try{
+      if (!window.pdfjsLib || !pdfjsLib.getDocument) { showError("pdf.js não carregou."); return; }
+      if (!fileInput) { showError("Campo de arquivo não encontrado."); return; }
+      await processSelectedFiles(fileInput.files);
+    }catch(err){ console.error(err); showError((err && err.message) ? err.message : String(err)); }
+  });
+  fileInput?.addEventListener("change", async (e)=>{ await processSelectedFiles(e.target.files); });
+
+  // Limpar TODOS os bonecos e filtros
+  clearAllBtn.addEventListener("click", ()=>{
+    if(!confirm("Apagar TODOS os bonecos, filtros e Mega Filtro?")) return;
+    allDocs=[]; docCols={}; currentGuideName=null; mega=[];
+    saveAll(); renderAvatars(); renderGuideArea(); renderMega();
+    panelTitle.textContent="Painel vazio (clique num boneco)";
+  });
+
+  // ---------- Persistência ----------
+  function saveAll(){
+    try{
+      localStorage.setItem(LS_KEY, JSON.stringify({ allDocs, docCols, currentGuideName, mega }));
+      saveState.textContent="✔️ salvo";
+    }catch{ saveState.textContent="⚠️ não salvo"; }
+  }
+  function loadAll(){
+    try{
+      const raw=localStorage.getItem(LS_KEY);
+      if(!raw) return;
+      const s=JSON.parse(raw);
+      allDocs=s.allDocs||[];
+      docCols=s.docCols||{};
+      currentGuideName=s.currentGuideName||null;
+      mega=s.mega||[];
+    }catch{}
+  }
+
+  // ---------- Diag ----------
+  diagBtn.addEventListener("click",()=>{
+    const report=[];
+    try{ report.push("pdfjsLib: "+!!window.pdfjsLib);}catch(e){report.push("pdfjsLib erro: "+e)}
+    try{ report.push("workerSrc: "+(pdfjsLib?.GlobalWorkerOptions?.workerSrc||"(vazio)")); }catch(e){ report.push("workerSrc erro: "+e); }
+    try{ report.push("Tesseract: "+!!window.Tesseract);}catch(e){report.push("Tesseract erro: "+e)}
+    report.push("storageMode: localStorage");
+    showError("Diagnóstico:\n"+report.join("\n"));
+  });
+
+  // ---------- Init ----------
+  (function init(){
+    loadAll();
+    renderAvatars();
+    renderGuideArea();
+    renderMega();
+    if(!currentGuideName){
+      panelTitle.textContent = "Painel vazio (clique num boneco)";
+      guidesContainer.innerHTML = '<div class="muted">Selecione um boneco acima para abrir aqui.</div>';
+    }else{
+      panelTitle.textContent = `Resultados — ${currentGuideName}`;
+    }
+    console.log("✅ Pronto: Seleção/Manual → coluna escolhida (ordem garantida) e colunas lado a lado.");
+  })();
+  </script>
+</body>
+</html>
